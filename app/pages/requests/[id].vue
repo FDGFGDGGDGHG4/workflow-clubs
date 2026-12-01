@@ -5,6 +5,8 @@ import { priorities } from '~/utils/requests'
 import { transitions } from '#shared/utils/workflow'
 import { useRequestUiStore } from '~/stores/requestUi'
 
+const ready = ref(false)
+onMounted(() => { ready.value = true })
 const {user}=useAuth()
 const canManage=computed(()=>['Admin','Operator'].includes(user.value?.role||''))
 const canWork=computed(()=>user.value?.role!=='Client')
@@ -33,13 +35,18 @@ const retry = () => Promise.all([response.refresh(), lookups.refresh(), activity
 const users = lookups.users.data
 const ui = useRequestUiStore()
 const { change } = useRequestMutations()
-const comment = ref('')
-const sending = ref(false)
-const commentError = ref('')
+const commentSubmission = useCommentSubmission<RequestActivity>(
+  'comment:' + user.value?.id + ':' + id.value,
+  draft => $fetch('/api/requests/' + encodeURIComponent(id.value) + '/comments', {
+    method: 'POST', body: draft, retry: 0,
+  }),
+  import.meta.client ? sessionStorage : undefined,
+)
+const { text: comment, busy: sending, error: commentError } = commentSubmission
+watch(comment, () => commentSubmission.persist(), { flush: 'sync' })
 const statusOpen = ref(false)
 const nextStatus = ref('')
-let operation: { text: string; id: string } | null = null
-watch(id, () => { comment.value = ''; commentError.value = ''; statusOpen.value = false; operation = null })
+definePageMeta({ key: route => route.path })
 const comments = computed(() => activity.data.value?.comments ?? [])
 const history = computed(() => activity.data.value?.history ?? [])
 function time(value: string) { return new Date(value).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow' }) }
@@ -67,33 +74,22 @@ async function saveAction() {
  if(mode.value==='status'&&nextStatus.value==='Решена'&&!resolution.value.trim()){actionError.value='Опишите результат решения.';return}
  actionBusy.value=true
  try{
- await $fetch('/api/requests/'+encodeURIComponent(id.value),{method:'PATCH',body:{
+ await $fetch('/api/requests/'+encodeURIComponent(id.value),{method:'PATCH',retry:0,body:{
  version:raw.value.version,
  ...(mode.value==='assign'?{assigneeId:selectedAgent.value||null,comment:note.value}:{
  status:mode.value==='resolve'?'Решена':nextStatus.value,resolution:resolution.value,waitingReason:reason.value
  })
  }})
  modal.value?.close();await retry();await refreshNuxtData()
- }catch(e:any){actionError.value=e.statusCode===409?'Заявка изменилась или переход недоступен. Обновите данные.':e.statusCode===422?'Проверьте данные. Исполнитель должен быть активным; пояснение обязательно.':'Не удалось сохранить изменение.'}
+ }catch(e:any){if ((e.statusCode ?? e.status) === 409) await response.refresh();actionError.value=(e.statusCode ?? e.status)===409?'Заявка изменилась или переход недоступен. Обновите данные.':e.statusCode===422?'Проверьте данные. Исполнитель должен быть активным; пояснение обязательно.':'Не удалось сохранить изменение.'}
  finally{actionBusy.value=false}
 }
 async function addComment() {
-  const text = comment.value.trim()
-  if (!text || sending.value) return
   const requestId = id.value
-  if (operation?.text !== text) operation = { text, id: crypto.randomUUID() }
-  sending.value = true
-  commentError.value = ''
-  try {
-    const saved = await $fetch<RequestActivity>('/api/requests/' + encodeURIComponent(requestId) + '/comments', {
-      method: 'POST', body: { text, operationId: operation.id }, retry: 0,
-    })
-    useNuxtData<RequestActivity>('activity:' + requestId).data.value = saved
-    if (id.value === requestId) { comment.value = ''; operation = null }
-    ui.notice = { kind: 'success', title: 'Комментарий отправлен' }
-  } catch {
-    if (id.value === requestId) commentError.value = 'Не удалось отправить комментарий. Текст сохранён — попробуйте ещё раз.'
-  } finally { sending.value = false }
+  const saved = await commentSubmission.submit()
+  if (!saved) return
+  useNuxtData<RequestActivity>('activity:' + requestId).data.value = saved
+  ui.notice = { kind: 'success', title: 'Комментарий отправлен' }
 }
 </script>
 
@@ -136,9 +132,9 @@ async function addComment() {
         <small>Исполнитель</small><p>{{request.assignee}}</p>
         <label for="priority">Приоритет</label>
         <select id="priority" :value="raw.priority" :disabled="ui.busy || !canManage" @change="fieldChange('priority',$event)"><option v-for="value in priorities" :key="value">{{value}}</option></select>
-        <button v-if="canManage && !['Решена','Закрыта'].includes(raw.status)" @click="openAction('assign')">Назначить исполнителя</button>
-        <button v-if="canWork && availableStatuses.length" @click="openAction('status')">Изменить статус</button>
-        <button v-if="canWork && raw.status === 'В работе'" class="secondary" @click="openAction('resolve')">Зафиксировать решение</button>
+        <button v-if="canManage && !['Решена','Закрыта'].includes(raw.status)" :disabled="!ready" @click="openAction('assign')">Назначить исполнителя</button>
+        <button v-if="canWork && availableStatuses.length" :disabled="!ready" @click="openAction('status')">Изменить статус</button>
+        <button v-if="canWork && raw.status === 'В работе'" class="secondary" :disabled="!ready" @click="openAction('resolve')">Зафиксировать решение</button>
       </aside>
     </div>
   </section>

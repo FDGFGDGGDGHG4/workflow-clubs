@@ -11,7 +11,10 @@
     "db:migrate": "node --env-file-if-exists=.env scripts/database.mjs",
     "db:seed": "node --env-file-if-exists=.env scripts/database.mjs --seed",
     "typecheck": "nuxt typecheck",
-    "test:api": "node --env-file-if-exists=.env scripts/test-api.mjs"
+    "test:api": "node --env-file-if-exists=.env scripts/test-api.mjs",
+    "test": "node --experimental-strip-types --test tests/unit/*.test.ts",
+    "test:e2e": "playwright test",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@pinia/nuxt": "^1.0.3",
@@ -23,10 +26,16 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
     "@types/pg": "^8.23.1",
     "embedded-postgres": "^17.12.0-beta.19",
+    "eslint": "^10.16.0",
+    "eslint-plugin-vue": "^10.13.0",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vue-eslint-parser": "^10.4.2",
     "vue-tsc": "^3.3.14"
   }
 }

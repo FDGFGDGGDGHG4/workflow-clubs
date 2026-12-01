@@ -2,6 +2,8 @@
 import { usePreferencesStore } from '~/stores/preferences'
 const preferences = usePreferencesStore()
 const {user,logout}=useAuth()
+const ready = ref(false)
+onMounted(() => { ready.value = true })
 const roleNames={Client:'Клиент',Operator:'Оператор',Agent:'Исполнитель',Admin:'Администратор'}
 </script>
 
@@ -12,7 +14,7 @@ const roleNames={Client:'Клиент',Operator:'Оператор',Agent:'Исп
       <nav aria-label="Основная навигация">
         <NuxtLink to="/dashboard">Обзор</NuxtLink><NuxtLink to="/requests">Заявки</NuxtLink>
         <NuxtLink v-if="user?.role === 'Admin'" to="/admin">Управление</NuxtLink><NuxtLink class="profile-link" to="/profile"><span class="avatar">{{ user?.name.split(' ').map(n=>n[0]).slice(0,2).join('') }}</span> {{ user ? roleNames[user.role] : '' }}</NuxtLink>
-        <button v-if="user" class="logout" @click="logout">Выйти</button>
+        <button v-if="user" class="logout" :disabled="!ready" @click="logout">Выйти</button>
       </nav>
     </header>
     <main><slot /></main>

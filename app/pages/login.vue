@@ -9,9 +9,12 @@ const password = ref('')
 const message = ref('')
 
 const busy=ref(false)
+const ready = ref(false)
+onMounted(() => { ready.value = true })
 const {user}=useAuth()
 const route=useRoute()
 async function signIn() {
+ if (!ready.value || busy.value) return
  busy.value=true;message.value=''
  try {
  user.value=await $fetch('/api/auth/login',{method:'POST',body:{email:email.value,password:password.value}})
@@ -36,6 +39,7 @@ async function signIn() {
         type="email"
         placeholder="name@example.com"
         autocomplete="email"
+        :disabled="!ready || busy"
         required
       >
 
@@ -46,10 +50,11 @@ async function signIn() {
         type="password"
         placeholder="••••••••"
         autocomplete="current-password"
+        :disabled="!ready || busy"
         required
       >
 
-      <button type="submit" :disabled="busy">{{ busy ? "Входим…" : "Войти" }}</button>
+      <button type="submit" :disabled="busy || !ready">{{ busy ? "Входим…" : "Войти" }}</button>
       <p v-if="message" class="message" role="status">{{ message }}</p>
       <NuxtLink class="back-link" to="/register">Нет аккаунта? Зарегистрироваться</NuxtLink>
     </form>
