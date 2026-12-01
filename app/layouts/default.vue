@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { usePreferencesStore } from '~/stores/preferences'
 const preferences = usePreferencesStore()
+const {user,logout}=useAuth()
+const roleNames={Client:'Клиент',Operator:'Оператор',Agent:'Исполнитель',Admin:'Администратор'}
 </script>
 
 <template>
@@ -9,8 +11,8 @@ const preferences = usePreferencesStore()
       <NuxtLink class="brand" to="/">WorkFlow</NuxtLink>
       <nav aria-label="Основная навигация">
         <NuxtLink to="/dashboard">Обзор</NuxtLink><NuxtLink to="/requests">Заявки</NuxtLink>
-        <NuxtLink class="profile-link" to="/profile"><span class="avatar">АК</span> Оператор</NuxtLink>
-        <NuxtLink class="login-link" to="/login">Войти</NuxtLink>
+        <NuxtLink v-if="user?.role === 'Admin'" to="/admin">Управление</NuxtLink><NuxtLink class="profile-link" to="/profile"><span class="avatar">{{ user?.name.split(' ').map(n=>n[0]).slice(0,2).join('') }}</span> {{ user ? roleNames[user.role] : '' }}</NuxtLink>
+        <button v-if="user" class="logout" @click="logout">Выйти</button>
       </nav>
     </header>
     <main><slot /></main>
@@ -41,4 +43,5 @@ footer select { border: 1px solid #443d70; padding: 6px; border-radius: 3px; col
 button:disabled { cursor: not-allowed; }
 @media (max-width: 700px) { .app-shell { width: 100%; } .topbar { padding: 0 16px; min-height: 64px; } .topbar nav { gap: 12px; } .login-link { display: none; } main { padding: 24px 16px; } footer { padding: 16px; flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+.logout{background:transparent;padding:6px;color:#c8c3df;font-size:12px}.topbar nav{flex-wrap:wrap}@media(max-width:420px){.profile-link{font-size:10px}.topbar nav{gap:9px}.topbar{gap:10px}}
 </style>

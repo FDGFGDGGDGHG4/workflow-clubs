@@ -1,9 +1,21 @@
 <script setup lang="ts">
 import type { ApiRequest, RequestActivity } from '~/types/api'
 import { apiErrorMessage } from '~/utils/request-api'
-import { priorities, statuses } from '~/utils/requests'
+import { priorities } from '~/utils/requests'
+import { transitions } from '#shared/utils/workflow'
 import { useRequestUiStore } from '~/stores/requestUi'
 
+const {user}=useAuth()
+const canManage=computed(()=>['Admin','Operator'].includes(user.value?.role||''))
+const canWork=computed(()=>user.value?.role!=='Client')
+const modal=ref<HTMLDialogElement|null>(null)
+const mode=ref<'assign'|'status'|'resolve'>('status')
+const selectedAgent=ref('')
+const note=ref('')
+const reason=ref('')
+const resolution=ref('')
+const actionError=ref('')
+const actionBusy=ref(false)
 const route = useRoute()
 const id = computed(() => String(route.params.id))
 const lookups = useRequestLookups()
@@ -38,8 +50,32 @@ async function fieldChange(field: 'priority' | 'assigneeId', event: Event) {
   const saved = await change(id.value, field, field === 'assigneeId' && !value ? null : value)
   if (!saved) select.value = String(previous)
 }
-async function saveStatus() {
-  if (await change(id.value, 'status', nextStatus.value)) statusOpen.value = false
+function openAction(value: 'assign'|'status'|'resolve') {
+ mode.value=value;actionError.value='';reason.value='';resolution.value='';note.value=''
+ selectedAgent.value=raw.value?.assigneeId||''
+ nextStatus.value=availableStatuses.value[0]||''
+ modal.value?.showModal()
+}
+const availableStatuses=computed(()=>raw.value?transitions[raw.value.status].filter(s=>s!=='Назначена' && (s!=='Закрыта'||canManage.value)):[])
+const inactive=computed(()=>users.value?.find(u=>u.id===selectedAgent.value)?.active===false)
+async function saveAction() {
+ if(!raw.value||actionBusy.value)return
+ actionError.value=''
+ if(mode.value==='assign' && inactive.value){actionError.value='Деактивированный сотрудник не может получить новое назначение. Выберите активного исполнителя.';return}
+ if(mode.value==='resolve'&&!resolution.value.trim()){actionError.value='Опишите результат решения.';return}
+ if(mode.value==='status'&&nextStatus.value==='Ожидает ответа'&&!reason.value.trim()){actionError.value='Укажите причину ожидания.';return}
+ if(mode.value==='status'&&nextStatus.value==='Решена'&&!resolution.value.trim()){actionError.value='Опишите результат решения.';return}
+ actionBusy.value=true
+ try{
+ await $fetch('/api/requests/'+encodeURIComponent(id.value),{method:'PATCH',body:{
+ version:raw.value.version,
+ ...(mode.value==='assign'?{assigneeId:selectedAgent.value||null,comment:note.value}:{
+ status:mode.value==='resolve'?'Решена':nextStatus.value,resolution:resolution.value,waitingReason:reason.value
+ })
+ }})
+ modal.value?.close();await retry();await refreshNuxtData()
+ }catch(e:any){actionError.value=e.statusCode===409?'Заявка изменилась или переход недоступен. Обновите данные.':e.statusCode===422?'Проверьте данные. Исполнитель должен быть активным; пояснение обязательно.':'Не удалось сохранить изменение.'}
+ finally{actionBusy.value=false}
 }
 async function addComment() {
   const text = comment.value.trim()
@@ -97,22 +133,35 @@ async function addComment() {
         <h2>Параметры</h2>
         <small>Клиент</small><p>{{ request.client }}</p>
         <small>Категория</small><p>{{ request.category }}</p>
-        <label for="assignee">Исполнитель</label>
-        <select id="assignee" :value="raw.assigneeId || ''" :disabled="ui.busy" @change="fieldChange('assigneeId', $event)"><option value="">Не назначен</option><option v-for="user in users" :key="user.id" :value="user.id">{{ user.name }}</option></select>
+        <small>Исполнитель</small><p>{{request.assignee}}</p>
         <label for="priority">Приоритет</label>
-        <select id="priority" :value="raw.priority" :disabled="ui.busy" @change="fieldChange('priority', $event)"><option v-for="value in priorities" :key="value">{{ value }}</option></select>
-        <p v-if="ui.busy" role="status">Сохраняем изменение…</p>
-        <button type="button" :disabled="ui.busy" @click="nextStatus = raw.status; statusOpen = !statusOpen">Изменить статус</button>
-        <form v-if="statusOpen" class="status-form" @submit.prevent="saveStatus">
-          <label for="status">Новый статус</label>
-          <select id="status" v-model="nextStatus" :disabled="ui.busy"><option v-for="value in statuses" :key="value">{{ value }}</option></select>
-          <button type="submit" :disabled="ui.busy || nextStatus === raw.status">Сохранить статус</button>
-          <button type="button" class="secondary" :disabled="ui.busy" @click="statusOpen = false">Отмена</button>
-        </form>
+        <select id="priority" :value="raw.priority" :disabled="ui.busy || !canManage" @change="fieldChange('priority',$event)"><option v-for="value in priorities" :key="value">{{value}}</option></select>
+        <button v-if="canManage && !['Решена','Закрыта'].includes(raw.status)" @click="openAction('assign')">Назначить исполнителя</button>
+        <button v-if="canWork && availableStatuses.length" @click="openAction('status')">Изменить статус</button>
+        <button v-if="canWork && raw.status === 'В работе'" class="secondary" @click="openAction('resolve')">Зафиксировать решение</button>
       </aside>
     </div>
   </section>
-  <section v-else class="panel"><h1>Заявка не найдена</h1><NuxtLink to="/requests">К списку заявок</NuxtLink></section>
+  <dialog ref="modal" class="action-dialog" aria-labelledby="action-heading">
+   <form @submit.prevent="saveAction">
+    <div class="dialog-top"><h2 id="action-heading">{{mode==='assign'?'Назначить исполнителя':mode==='resolve'?'Зафиксировать решение':'Изменить статус'}}</h2><button type="button" class="close" aria-label="Закрыть" @click="modal?.close()">×</button></div>
+    <p>{{mode==='assign'?'Выберите активного сотрудника.':mode==='resolve'?'Результат обязателен для статуса «Решена».':'Доступные действия зависят от текущего статуса.'}}</p>
+    <template v-if="mode==='assign'">
+     <label for="assignment">Исполнитель</label><select id="assignment" v-model="selectedAgent"><option value="">Не назначен</option><option v-for="u in users" :key="u.id" :value="u.id">{{u.name}}{{u.active===false?' · деактивирован':''}}</option></select>
+     <label for="assignment-note">Комментарий</label><textarea id="assignment-note" v-model="note" rows="2" maxlength="4000"/>
+    </template>
+    <template v-if="mode==='status'">
+     <label>Текущий статус<input :value="raw?.status" readonly></label>
+     <label for="next-status">Новый статус</label><select id="next-status" v-model="nextStatus"><option v-for="s in availableStatuses" :key="s">{{s}}</option></select>
+     <template v-if="nextStatus==='Ожидает ответа'"><label for="waiting-reason">Причина ожидания</label><textarea id="waiting-reason" v-model="reason" rows="4" maxlength="4000" :aria-invalid="!!actionError"/></template>
+    </template>
+    <template v-if="mode==='resolve'||mode==='status'&&nextStatus==='Решена'"><label for="resolution">Результат решения</label><textarea id="resolution" v-model="resolution" rows="4" maxlength="4000" :aria-invalid="!!actionError"/></template>
+    <p v-if="inactive && mode==='assign'" class="error-box" role="alert">Деактивированный сотрудник не может получить новое назначение. Выберите активного исполнителя.</p>
+    <p v-if="actionError" class="error-text" role="alert">{{actionError}}</p>
+    <div class="dialog-actions"><button class="secondary" type="button" @click="modal?.close()">Отмена</button><button :disabled="actionBusy || mode==='assign'&&inactive">{{actionBusy?'Сохраняем…':mode==='assign'?'Назначить':mode==='resolve'?'Отправить решение':'Сохранить'}}</button></div>
+   </form>
+  </dialog>
+  <section v-if="!pending && !error && !request" class="panel"><h1>Заявка не найдена</h1><NuxtLink to="/requests">К списку заявок</NuxtLink></section>
 </template>
 
 <style scoped>
@@ -145,4 +194,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .panel .error-text { margin-top: 10px; color: #ff8fab; }
 .status-form { margin-top: 18px; padding-top: 2px; border-top: 1px solid #443d70; }
 @media (max-width: 700px) { .columns { grid-template-columns: 1fr; } .parameters { grid-row: 1; } h1 { font-size: 22px; } }
+
+.action-dialog{width:min(470px,calc(100% - 32px));padding:22px;background:#252149;color:#eeecfa;border:1px solid #443d70;border-radius:3px;max-height:calc(100dvh - 32px);overflow:auto}
+.action-dialog::backdrop{background:rgb(12 9 35 / 76%)}
+.dialog-top{display:flex;align-items:center;justify-content:space-between}.dialog-top h2{margin:0}.close{padding:0 5px;background:none;font-size:23px;margin:0}
+.action-dialog p{color:#aaa5c4;font-size:12px;line-height:1.5}
+.action-dialog input{width:100%;padding:11px;background:#252149;color:#aaa5c4;border:1px solid #443d70}
+.dialog-actions{display:flex;gap:10px}.action-dialog .error-text{color:#ff8fab}.error-box{padding:16px;border:1px solid #b64f85;background:#3c2340}
+textarea[aria-invalid=true]{border-color:#cc5596}
 </style>

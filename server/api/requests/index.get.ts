@@ -1,5 +1,5 @@
 import { readRequests } from '../../utils/request-repository'
-import type { RequestsResponse } from '../../../app/types/api'
+import type { RequestsResponse } from '#shared/types/api'
 
 export default defineEventHandler(async (event): Promise<RequestsResponse> => {
   const q = getQuery(event)
@@ -11,7 +11,7 @@ export default defineEventHandler(async (event): Promise<RequestsResponse> => {
   const page = integer('page', 1, 1000000)
   const pageSize = integer('pageSize', 6, 100)
   const search = value('search').trim().toLocaleLowerCase('ru')
-  const items = (await readRequests()).filter(r =>
+  const items = (await readRequests(event)).filter(r =>
     (!search || (r.id + ' ' + r.title).toLocaleLowerCase('ru').includes(search))
     && (!value('status') || r.status === value('status'))
     && (!value('priority') || r.priority === value('priority'))

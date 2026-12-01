@@ -6,6 +6,7 @@ import { useRequestUiStore } from '~/stores/requestUi'
 
 defineProps<{ requests: SupportRequest[] }>()
 const preferences = usePreferencesStore()
+const {user}=useAuth()
 const ui = useRequestUiStore()
 const route = useRoute()
 const { change } = useRequestMutations()
@@ -25,8 +26,8 @@ async function update(request: SupportRequest, field: 'priority' | 'status', eve
         <td><NuxtLink :to="{ path: `/requests/${request.id}`, query: route.query }">{{ request.id }}</NuxtLink></td>
         <td><NuxtLink :to="{ path: `/requests/${request.id}`, query: route.query }">{{ request.title }}</NuxtLink></td>
         <td>{{ request.client }}</td><td>{{ request.assignee }}</td>
-        <td><select class="status" :data-status="request.status" :aria-label="`Статус заявки ${request.id}`" :value="request.status" :disabled="ui.busy" @change="update(request, 'status', $event)"><option v-for="value in statuses" :key="value">{{ value }}</option></select></td>
-        <td><select :data-priority="request.priority" :aria-label="`Приоритет заявки ${request.id}`" :value="request.priority" :disabled="ui.busy" @change="update(request, 'priority', $event)"><option v-for="value in priorities" :key="value">{{ value }}</option></select></td>
+        <td><select class="status" :data-status="request.status" :aria-label="`Статус заявки ${request.id}`" :value="request.status" :disabled="true" @change="update(request, 'status', $event)"><option v-for="value in statuses" :key="value">{{ value }}</option></select></td>
+        <td><select :data-priority="request.priority" :aria-label="`Приоритет заявки ${request.id}`" :value="request.priority" :disabled="ui.busy || !['Admin','Operator'].includes(user?.role || '')" @change="update(request, 'priority', $event)"><option v-for="value in priorities" :key="value">{{ value }}</option></select></td>
       </tr></tbody>
     </table>
   </div>

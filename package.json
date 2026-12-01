@@ -7,13 +7,26 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "db:migrate": "node --env-file-if-exists=.env scripts/database.mjs",
+    "db:seed": "node --env-file-if-exists=.env scripts/database.mjs --seed",
+    "typecheck": "nuxt typecheck",
+    "test:api": "node --env-file-if-exists=.env scripts/test-api.mjs"
   },
   "dependencies": {
     "@pinia/nuxt": "^1.0.3",
     "nuxt": "^4.6.4",
+    "pg": "^8.23.1",
     "pinia": "^4.1.0",
     "vue": "^3.5.45",
-    "vue-router": "^5.4.0"
+    "vue-router": "^5.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "embedded-postgres": "^17.12.0-beta.19",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.3.14"
   }
 }

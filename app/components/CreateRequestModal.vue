@@ -6,6 +6,13 @@ const titleInput = ref<HTMLInputElement | null>(null)
 const title = ref('')
 const description = ref('')
 const message = ref('')
+const busy=ref(false)
+const categoryId=ref('')
+const priority=ref('Обычный')
+const customerId=ref('')
+const {user}=useAuth()
+const {data:categories}=useFetch<{id:string;name:string}[]>('/api/categories')
+const {data:customers}=useFetch<{id:string;name:string}[]>('/api/customers')
 
 function open() {
   title.value = ''
@@ -19,17 +26,20 @@ function close() {
   dialog.value?.close()
 }
 
-function submit() {
-  if (!title.value.trim() || !description.value.trim()) return
-
-  message.value = `Форма заявки «${title.value.trim()}» заполнена. Добавление в список подключим следующим шагом.`
-  close()
+async function submit() {
+ if(busy.value)return
+ busy.value=true;message.value=''
+ try{
+ const saved=await $fetch<{id:string}>('/api/requests',{method:'POST',body:{title:title.value,description:description.value,categoryId:categoryId.value,priority:priority.value,...(user.value?.role!=='Client'?{customerId:customerId.value}:{})}})
+ close();await refreshNuxtData();await navigateTo('/requests/'+saved.id)
+ }catch{message.value='Не удалось создать заявку. Проверьте поля и попробуйте снова.'}
+ finally{busy.value=false}
 }
 </script>
 
 <template>
   <div>
-    <button type="button" @click="open">
+    <button v-if="user?.role !== 'Agent'" type="button" @click="open">
       Создать заявку
     </button>
 
@@ -64,7 +74,10 @@ function submit() {
           required
         >
 
-        <label for="request-description">Описание</label>
+        <label for="category">Категория</label>
+<select id="category" v-model="categoryId" required><option disabled value="">Выберите категорию</option><option v-for="c in categories" :key="c.id" :value="c.id">{{c.name}}</option></select>
+<template v-if="user?.role !== 'Client'"><label for="customer">Клиент</label><select id="customer" v-model="customerId" required><option disabled value="">Выберите клиента</option><option v-for="c in customers" :key="c.id" :value="c.id">{{c.name}}</option></select></template>
+<label for="request-description">Описание</label>
         <textarea
           id="request-description"
           v-model="description"
@@ -74,16 +87,16 @@ function submit() {
           required
         />
 
-        <div class="actions">
+        <label for="new-priority">Приоритет</label><select id="new-priority" v-model="priority"><option>Критический</option><option>Высокий</option><option>Обычный</option><option>Низкий</option></select><p v-if="message" role="alert">{{message}}</p><div class="actions">
           <button class="secondary" type="button" @click="close">
             Отмена
           </button>
 
           <button
             type="submit"
-            :disabled="!title.trim() || !description.trim()"
+            :disabled="busy || !title.trim() || !description.trim()"
           >
-            Подтвердить
+            Создать заявку
           </button>
         </div>
       </form>
@@ -127,6 +140,7 @@ label {
 }
 
 input,
+select,
 textarea {
   box-sizing: border-box;
   width: 100%;

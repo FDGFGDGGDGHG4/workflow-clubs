@@ -1,75 +1,63 @@
-# workflow-clubs
+# WorkFlow — Full-stack Nuxt 4
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+Nuxt 4, Nitro, PostgreSQL, TypeScript, Zod. Сессии в HttpOnly cookie, роли Client / Operator / Agent / Admin, серверная проверка доступа и переходов статусов.
 
-## Setup
+Подробные правила, API и демо-аккаунты: [docs/level-4.md](docs/level-4.md).
 
-Make sure to install dependencies:
+## Локальный запуск
 
-```bash
-# npm
+Требуются Node.js 22+ и PostgreSQL 17 либо Docker.
+
+```powershell
 npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
 ```
 
-## Development Server
+```powershell
+docker compose up -d db
+```
 
-Start the development server on `http://localhost:3000`:
+```powershell
+Copy-Item .env.example .env
+```
 
-```bash
-# npm
+При своей БД измените DATABASE_URL в .env.
+
+```powershell
+npm run db:migrate
+```
+
+```powershell
+npm run db:seed
+```
+
+```powershell
 npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
 ```
 
-## Production
+Открыть http://localhost:3000/login. Демо: client@workflow.local, operator@workflow.local, agent@workflow.local, admin@workflow.local. Пароль Workflow123! (или SEED_PASSWORD при seed).
 
-Build the application for production:
+## Проверки
 
-```bash
-# npm
+```powershell
+npm run typecheck
+```
+
+```powershell
 npm run build
-
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
 ```
 
-Locally preview production build:
+Интеграционные проверки прав, статусов и сессий требуют запущенных БД и приложения:
 
-```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
+```powershell
+npm run test:api
 ```
 
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+## PostgreSQL без Docker
+
+Для локальной разработки установлен embedded-postgres (PostgreSQL 17). Запустите базу в отдельном терминале:
+
+```powershell
+node scripts/local-db.mjs
+```
+
+Затем выполните `npm run db:seed` и `npm run dev`. Данные сохраняются в `.data/postgres`; Ctrl+C останавливает базу.

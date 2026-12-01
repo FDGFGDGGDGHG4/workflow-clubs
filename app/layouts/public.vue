@@ -7,8 +7,8 @@
       <NuxtLink class="public-brand" to="/">WorkFlow</NuxtLink>
 
       <nav aria-label="Публичная навигация">
-        <NuxtLink to="/">Главная</NuxtLink>
-        <NuxtLink to="/login">Войти</NuxtLink>
+
+
       </nav>
     </header>
 
@@ -16,9 +16,7 @@
       <slot />
     </main>
 
-    <footer class="public-footer">
-      WorkFlow © 2026 · Интегратор детских кружков
-    </footer>
+
   </div>
 </template>
 
@@ -29,7 +27,7 @@
   min-height: 100vh;
   width: min(100%, 1120px);
   margin: auto;
-  background: #191633;
+  background: #171433;
 }
 
 .public-header {
@@ -39,7 +37,7 @@
   gap: 16px;
   min-height: 64px;
   padding: 16px 28px;
-  border-bottom: 1px solid #302b58;
+
 }
 
 .public-brand {

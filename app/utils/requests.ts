@@ -1,13 +1,6 @@
-export type RequestStatus =
-  | 'Новая'
-  | 'В работе'
-  | 'Ожидает ответа'
-  | 'Решена'
-
-export type Priority = 'Критический' | 'Высокий' | 'Обычный' | 'Низкий'
-export const priorities: Priority[] = ['Критический', 'Высокий', 'Обычный', 'Низкий']
-export const statuses: RequestStatus[] = ['Новая', 'В работе', 'Ожидает ответа', 'Решена']
-
+import type { Priority, RequestStatus } from '#shared/utils/workflow'
+export { priorities, statuses } from '#shared/utils/workflow'
+export type { Priority, RequestStatus } from '#shared/utils/workflow'
 export interface SupportRequest {
   id: string
   title: string

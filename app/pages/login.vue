@@ -8,21 +8,28 @@ const email = ref('')
 const password = ref('')
 const message = ref('')
 
-function signIn() {
-  message.value = email.value && password.value
-    ? 'Демо-вход выполнен. Подключение к серверу пока не настроено.'
-    : 'Заполни электронную почту и пароль.'
+const busy=ref(false)
+const {user}=useAuth()
+const route=useRoute()
+async function signIn() {
+ busy.value=true;message.value=''
+ try {
+ user.value=await $fetch('/api/auth/login',{method:'POST',body:{email:email.value,password:password.value}})
+ clearNuxtData()
+ await navigateTo('/requests')
+ }catch(e:any){message.value=e.statusCode===401?'Неверная почта или пароль.':'Не удалось войти. Попробуйте ещё раз.'}
+ finally{busy.value=false}
 }
 </script>
 
 <template>
   <main class="login-page">
     <form class="login-card" @submit.prevent="signIn">
-      <p class="eyebrow">WORKFLOW</p>
+
       <h1>С возвращением</h1>
       <p class="hint">Войдите для работы с заявками</p>
 
-      <label for="email">Электронная почта</label>
+      <p v-if="route.query.expired" class="session-alert" role="status">Сессия истекла. Войдите снова, чтобы продолжить работу.</p><label for="email">Электронная почта</label>
       <input
         id="email"
         v-model="email"
@@ -42,9 +49,9 @@ function signIn() {
         required
       >
 
-      <button type="submit">Войти</button>
+      <button type="submit" :disabled="busy">{{ busy ? "Входим…" : "Войти" }}</button>
       <p v-if="message" class="message" role="status">{{ message }}</p>
-      <NuxtLink class="back-link" to="/">Вернуться на главную</NuxtLink>
+      <NuxtLink class="back-link" to="/register">Нет аккаунта? Зарегистрироваться</NuxtLink>
     </form>
   </main>
 </template>
@@ -53,11 +60,11 @@ function signIn() {
 .login-page {
   min-height: 65vh;
   display: grid;
-  place-items: start center;
+  place-items: center;
   padding: 24px 0;
 }
 .login-card {
-  width: min(100%, 360px);
+  width: min(100%, 390px);
   padding: 24px;
   border: 1px solid #302b58;
   border-radius: 5px;
@@ -102,4 +109,5 @@ button:hover { filter: brightness(1.12); }
   color: #77d5e2;
   font-size: 12px;
 }
+.session-alert { padding: 16px; border: 1px solid #443d70; font-size: 13px; line-height: 1.5; }
 </style>
