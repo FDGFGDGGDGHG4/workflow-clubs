@@ -1,2 +1,9 @@
-User-Agent: *
-Disallow:
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /requests
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /admin
+Disallow: /login
+Disallow: /register

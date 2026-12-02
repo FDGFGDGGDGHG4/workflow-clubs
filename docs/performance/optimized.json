@@ -1,0 +1,160 @@
+{
+  "environment": "local Chromium, production, 1280x800, fresh context, no throttling, median of 3",
+  "results": [
+    {
+      "path": "/",
+      "ttfb": 2.800000000046566,
+      "fcp": 132,
+      "lcp": 132,
+      "cls": 0.02457429540157318,
+      "jsBytes": 83195,
+      "samples": [
+        {
+          "ttfb": 2.800000000046566,
+          "fcp": 0,
+          "lcp": 0,
+          "cls": 0,
+          "jsBytes": 83195
+        },
+        {
+          "ttfb": 3.8999999999068677,
+          "fcp": 604,
+          "lcp": 604,
+          "cls": 0.02457429540157318,
+          "jsBytes": 83195
+        },
+        {
+          "ttfb": 2.4000000001396984,
+          "fcp": 132,
+          "lcp": 132,
+          "cls": 0.02457429540157318,
+          "jsBytes": 83195
+        }
+      ]
+    },
+    {
+      "path": "/faq",
+      "ttfb": 2.5,
+      "fcp": 116,
+      "lcp": 116,
+      "cls": 0,
+      "jsBytes": 84526,
+      "samples": [
+        {
+          "ttfb": 2.3999999999068677,
+          "fcp": 116,
+          "lcp": 116,
+          "cls": 0,
+          "jsBytes": 84526
+        },
+        {
+          "ttfb": 4,
+          "fcp": 124,
+          "lcp": 124,
+          "cls": 0,
+          "jsBytes": 84526
+        },
+        {
+          "ttfb": 2.5,
+          "fcp": 96,
+          "lcp": 96,
+          "cls": 0,
+          "jsBytes": 84526
+        }
+      ]
+    },
+    {
+      "path": "/help",
+      "ttfb": 2.5,
+      "fcp": 128,
+      "lcp": 128,
+      "cls": 0,
+      "jsBytes": 85288,
+      "samples": [
+        {
+          "ttfb": 2.9000000001396984,
+          "fcp": 140,
+          "lcp": 140,
+          "cls": 0,
+          "jsBytes": 85288
+        },
+        {
+          "ttfb": 2.5,
+          "fcp": 128,
+          "lcp": 128,
+          "cls": 0,
+          "jsBytes": 85288
+        },
+        {
+          "ttfb": 2.5,
+          "fcp": 120,
+          "lcp": 120,
+          "cls": 0,
+          "jsBytes": 85288
+        }
+      ]
+    },
+    {
+      "path": "/articles",
+      "ttfb": 13.600000000093132,
+      "fcp": 140,
+      "lcp": 140,
+      "cls": 0,
+      "jsBytes": 85290,
+      "samples": [
+        {
+          "ttfb": 262.69999999995343,
+          "fcp": 380,
+          "lcp": 380,
+          "cls": 0,
+          "jsBytes": 85290
+        },
+        {
+          "ttfb": 13.600000000093132,
+          "fcp": 140,
+          "lcp": 140,
+          "cls": 0,
+          "jsBytes": 85290
+        },
+        {
+          "ttfb": 10.300000000046566,
+          "fcp": 136,
+          "lcp": 136,
+          "cls": 0,
+          "jsBytes": 85290
+        }
+      ]
+    },
+    {
+      "path": "/articles/create-request",
+      "ttfb": 13.800000000046566,
+      "fcp": 132,
+      "lcp": 132,
+      "cls": 0,
+      "jsBytes": 84553,
+      "samples": [
+        {
+          "ttfb": 57.5,
+          "fcp": 152,
+          "lcp": 152,
+          "cls": 0,
+          "jsBytes": 84553
+        },
+        {
+          "ttfb": 13.800000000046566,
+          "fcp": 100,
+          "lcp": 100,
+          "cls": 0,
+          "jsBytes": 84553
+        },
+        {
+          "ttfb": 11.699999999953434,
+          "fcp": 132,
+          "lcp": 132,
+          "cls": 0,
+          "jsBytes": 84553
+        }
+      ]
+    }
+  ]
+}

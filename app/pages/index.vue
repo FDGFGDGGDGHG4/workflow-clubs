@@ -2,6 +2,7 @@
 definePageMeta({
   layout: 'public',
 })
+usePublicSeo('Поддержка, в которой ничего не теряется', 'WorkFlow помогает создавать обращения, назначать исполнителей и отслеживать решение заявок команды.', '/')
 const steps = [
   'Создайте заявку',
   'Назначьте исполнителя',
@@ -51,10 +52,18 @@ const steps = [
         </article>
       </div>
     </section>
+    <section class="guide-preview">
+      <h2>Начните с базы знаний</h2>
+      <NuxtLink to="/help"><img src="/images/workflow-og.svg" width="1200" height="630" loading="lazy" decoding="async" alt="WorkFlow: заявки, команда и база знаний"></NuxtLink>
+      <p><NuxtLink to="/help">Открыть центр помощи</NuxtLink></p>
+    </section>
   </main>
 </template>
 
 <style scoped>
+.guide-preview { margin-top: 44px; }
+.guide-preview img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; }
+.guide-preview p { color: #78d1ee; font-size: 14px; }
 .home {
   width: min(100%, 980px);
   margin: 0 auto;

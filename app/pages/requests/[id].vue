@@ -21,9 +21,12 @@ const actionBusy=ref(false)
 const route = useRoute()
 const id = computed(() => String(route.params.id))
 const lookups = useRequestLookups()
-const response = useFetch<ApiRequest>(() => '/api/requests/' + encodeURIComponent(id.value), {
+const response = await useFetch<ApiRequest>(() => '/api/requests/' + encodeURIComponent(id.value), {
   key: computed(() => 'request:' + id.value), retry: 0,
 })
+if (response.error.value?.statusCode === 404) {
+ throw createError({ statusCode: 404, message: 'Заявка не найдена' })
+}
 const activity = useFetch<RequestActivity>(() => '/api/requests/' + encodeURIComponent(id.value) + '/activity', {
   key: computed(() => 'activity:' + id.value), retry: 0,
 })
@@ -40,8 +43,9 @@ const commentSubmission = useCommentSubmission<RequestActivity>(
   draft => $fetch('/api/requests/' + encodeURIComponent(id.value) + '/comments', {
     method: 'POST', body: draft, retry: 0,
   }),
-  import.meta.client ? sessionStorage : undefined,
 )
+// Keep SSR and the first client render identical; restore browser-only state after mount.
+onMounted(() => { commentSubmission.restore(sessionStorage) })
 const { text: comment, busy: sending, error: commentError } = commentSubmission
 watch(comment, () => commentSubmission.persist(), { flush: 'sync' })
 const statusOpen = ref(false)
@@ -117,7 +121,7 @@ async function addComment() {
           <article v-for="item in comments" :key="item.id" class="comment"><small>{{ item.author }} · {{ time(item.createdAt) }}</small><p>{{ item.text }}</p></article>
           <form @submit.prevent="addComment">
             <label for="comment">Ваш комментарий</label>
-            <textarea id="comment" v-model="comment" :disabled="sending" maxlength="4000" rows="4" placeholder="Напишите сообщение…" :aria-describedby="commentError ? 'comment-error' : undefined" />
+            <textarea id="comment" v-model="comment" :disabled="sending || !ready" maxlength="4000" rows="4" placeholder="Напишите сообщение…" :aria-describedby="commentError ? 'comment-error' : undefined" />
             <p v-if="commentError" id="comment-error" class="error-text" role="alert">{{ commentError }}</p>
             <button type="submit" :disabled="sending || !comment.trim()">{{ sending ? 'Отправляем…' : commentError ? 'Повторить отправку' : 'Отправить комментарий' }}</button>
             <p v-if="sending" role="status">Отправляем комментарий…</p>

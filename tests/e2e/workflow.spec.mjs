@@ -102,6 +102,12 @@ test('invalid creation shows field errors without sending a request', async ({ p
  await page.screenshot({ path: 'test-results/creation-validation.png', fullPage: true })
 })
 
+test('missing request returns HTTP 404 for an authenticated client', async ({ page }) => {
+ await login(page, 'client')
+ const response = await page.request.get('/requests/WF-999999999')
+ expect(response.status()).toBe(404)
+})
+
 for (const status of [500, 409]) {
 test(`${status} preserves creation fields and offers retry`, async ({page}) => {
  await login(page,'client')

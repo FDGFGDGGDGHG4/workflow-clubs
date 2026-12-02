@@ -18,13 +18,17 @@ export function useCommentSubmission<T>(
   const busy = ref(false)
   const error = ref('')
   let operation: Draft | undefined
-  try {
-    const saved = JSON.parse(storage?.getItem(key) || 'null')
-    if (saved && typeof saved.text === 'string' && typeof saved.operationId === 'string') {
-      operation = saved
-      text.value = saved.text
-    }
-  } catch { /* Unavailable storage must not prevent commenting. */ }
+  function restore(savedStorage?: StorageLike) {
+    storage = savedStorage
+    try {
+      const saved = JSON.parse(storage?.getItem(key) || 'null')
+      if (saved && typeof saved.text === 'string' && typeof saved.operationId === 'string') {
+        operation = saved
+        text.value = saved.text
+      }
+    } catch { /* Unavailable storage must not prevent commenting. */ }
+  }
+  restore(storage)
   function persist() {
     if (!operation || operation.text !== text.value.trim()) {
       operation = { text: text.value.trim(), operationId: uuid() }
@@ -55,5 +59,5 @@ export function useCommentSubmission<T>(
         : 'Не удалось отправить комментарий. Текст сохранён — попробуйте ещё раз.'
     } finally { busy.value = false }
   }
-  return { text, busy, error, persist, submit }
+  return { text, busy, error, persist, submit, restore }
 }
